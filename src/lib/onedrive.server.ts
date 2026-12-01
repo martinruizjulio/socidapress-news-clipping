@@ -156,7 +156,7 @@ export class CarpetaCompartida {
 
   constructor(
     public readonly enlace: string,
-    private readonly f: Fetch = fetch,
+    private readonly f: Fetch = (input, init) => fetch(input, init),
   ) {
     validarEnlace(enlace);
   }

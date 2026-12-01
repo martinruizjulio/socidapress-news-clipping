@@ -89,3 +89,20 @@ test("deduce el sitio desde el propio enlace", () => {
   );
   expect(m.sitioDesdeEnlace("https://x.sharepoint.com/foo")).toBe("");
 });
+
+test("el fetch por defecto no depende de this (Cloudflare Workers)", async () => {
+  const original = globalThis.fetch;
+  let llamado = false;
+  globalThis.fetch = function (this: unknown) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    llamado = true;
+    return Promise.resolve(new Response("no", { status: 403 }));
+  } as unknown as typeof fetch;
+  try {
+    const c = new m.CarpetaCompartida(SHARE);
+    await expect(c.raiz()).rejects.toBeInstanceOf(m.ErrorOneDrive);
+    expect(llamado).toBe(true);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
