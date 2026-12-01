@@ -30,3 +30,67 @@ export async function ocrConClaude(imagen: string) {
   const { data } = await supabase.auth.getSession();
   return post(URL_OCR_CLAUDE, { imagen }, data.session?.access_token);
 }
+
+// ---------------------------------------------------------------- OneDrive
+// El enlace de la carpeta solo lo conoce el servidor; aquí se pide el
+// estado, el listado de una carpeta y la descarga de un archivo.
+export const URL_ONEDRIVE = `${API_BASE}/api/public/onedrive`;
+
+export type OneDriveItem = { nombre: string; id: string; drive: string; tam: number; carpeta: boolean };
+export type OneDriveResp = {
+  ok: boolean;
+  error?: string;
+  configurado?: boolean;
+  carpeta?: string | { nombre: string; id: string; drive: string };
+  items?: OneDriveItem[];
+};
+
+async function tokenActual() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token;
+}
+
+async function onedrivePost(body: Record<string, unknown>): Promise<Response> {
+  const token = await tokenActual();
+  return fetch(URL_ONEDRIVE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+async function onedriveJson(body: Record<string, unknown>): Promise<OneDriveResp> {
+  try {
+    const res = await onedrivePost(body);
+    return (await res.json().catch(() => ({ ok: false, error: "Respuesta no válida del servidor." }))) as OneDriveResp;
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el servidor." };
+  }
+}
+
+export const onedriveEstado = () => onedriveJson({ accion: "estado" });
+export const onedriveGuardar = (url: string) => onedriveJson({ accion: "guardar", url });
+export const onedriveBorrar = () => onedriveJson({ accion: "borrar" });
+export const onedriveListar = (drive = "", item = "") => onedriveJson({ accion: "listar", drive, item });
+
+// Descarga un archivo de la carpeta y lo devuelve como File del navegador.
+export async function onedriveArchivo(it: OneDriveItem): Promise<File> {
+  const res = await onedrivePost({ accion: "archivo", drive: it.drive, item: it.id });
+  if (!res.ok) {
+    const j = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(j.error || "No se pudo descargar el archivo de OneDrive.");
+  }
+  const nombre = decodeURIComponent(res.headers.get("X-Nombre-Archivo") || it.nombre);
+  const blob = await res.blob();
+  const ext = nombre.toLowerCase().split(".").pop() ?? "";
+  const tipos: Record<string, string> = {
+    pdf: "application/pdf",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    bmp: "image/bmp",
+  };
+  return new File([blob], nombre, { type: tipos[ext] ?? "application/octet-stream" });
+}

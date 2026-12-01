@@ -13,6 +13,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicVerifyLoginCodeRouteImport } from './routes/api/public/verify-login-code'
 import { Route as ApiPublicRequestLoginCodeRouteImport } from './routes/api/public/request-login-code'
+import { Route as ApiPublicOnedriveRouteImport } from './routes/api/public/onedrive'
 import { Route as ApiPublicOcrClaudeRouteImport } from './routes/api/public/ocr-claude'
 
 const AdminRoute = AdminRouteImport.update({
@@ -37,6 +38,11 @@ const ApiPublicRequestLoginCodeRoute =
     path: '/api/public/request-login-code',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOnedriveRoute = ApiPublicOnedriveRouteImport.update({
+  id: '/api/public/onedrive',
+  path: '/api/public/onedrive',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOcrClaudeRoute = ApiPublicOcrClaudeRouteImport.update({
   id: '/api/public/ocr-claude',
   path: '/api/public/ocr-claude',
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/api/public/ocr-claude': typeof ApiPublicOcrClaudeRoute
+  '/api/public/onedrive': typeof ApiPublicOnedriveRoute
   '/api/public/request-login-code': typeof ApiPublicRequestLoginCodeRoute
   '/api/public/verify-login-code': typeof ApiPublicVerifyLoginCodeRoute
 }
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/api/public/ocr-claude': typeof ApiPublicOcrClaudeRoute
+  '/api/public/onedrive': typeof ApiPublicOnedriveRoute
   '/api/public/request-login-code': typeof ApiPublicRequestLoginCodeRoute
   '/api/public/verify-login-code': typeof ApiPublicVerifyLoginCodeRoute
 }
@@ -62,6 +70,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/api/public/ocr-claude': typeof ApiPublicOcrClaudeRoute
+  '/api/public/onedrive': typeof ApiPublicOnedriveRoute
   '/api/public/request-login-code': typeof ApiPublicRequestLoginCodeRoute
   '/api/public/verify-login-code': typeof ApiPublicVerifyLoginCodeRoute
 }
@@ -71,6 +80,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/api/public/ocr-claude'
+    | '/api/public/onedrive'
     | '/api/public/request-login-code'
     | '/api/public/verify-login-code'
   fileRoutesByTo: FileRoutesByTo
@@ -78,6 +88,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/api/public/ocr-claude'
+    | '/api/public/onedrive'
     | '/api/public/request-login-code'
     | '/api/public/verify-login-code'
   id:
@@ -85,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/api/public/ocr-claude'
+    | '/api/public/onedrive'
     | '/api/public/request-login-code'
     | '/api/public/verify-login-code'
   fileRoutesById: FileRoutesById
@@ -93,6 +105,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ApiPublicOcrClaudeRoute: typeof ApiPublicOcrClaudeRoute
+  ApiPublicOnedriveRoute: typeof ApiPublicOnedriveRoute
   ApiPublicRequestLoginCodeRoute: typeof ApiPublicRequestLoginCodeRoute
   ApiPublicVerifyLoginCodeRoute: typeof ApiPublicVerifyLoginCodeRoute
 }
@@ -127,6 +140,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRequestLoginCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/onedrive': {
+      id: '/api/public/onedrive'
+      path: '/api/public/onedrive'
+      fullPath: '/api/public/onedrive'
+      preLoaderRoute: typeof ApiPublicOnedriveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ocr-claude': {
       id: '/api/public/ocr-claude'
       path: '/api/public/ocr-claude'
@@ -141,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ApiPublicOcrClaudeRoute: ApiPublicOcrClaudeRoute,
+  ApiPublicOnedriveRoute: ApiPublicOnedriveRoute,
   ApiPublicRequestLoginCodeRoute: ApiPublicRequestLoginCodeRoute,
   ApiPublicVerifyLoginCodeRoute: ApiPublicVerifyLoginCodeRoute,
 }

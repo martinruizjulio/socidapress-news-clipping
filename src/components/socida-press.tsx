@@ -54,6 +54,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ocrConClaude } from "@/lib/api-urls";
+import { OneDrivePicker } from "@/components/onedrive-picker";
 import { supabase } from "@/integrations/supabase/client";
 import {
   cargarNoticiasRemoto,
@@ -4558,6 +4559,30 @@ export default function SocidaPressApp() {
                   <kbd className="rounded border px-1">S</kbd> y recorta la noticia. Al soltar el
                   ratón aparece una miniatura en la esquina inferior derecha: arrástrala
                   directamente aquí, sin necesidad de abrir ninguna carpeta.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-border" />
+                O
+                <div className="h-px flex-1 bg-border" />
+              </div>
+
+              <div className="space-y-1.5">
+                <OneDrivePicker
+                  deshabilitado={convirtiendoCaptura}
+                  onElegido={async (f) => {
+                    if (f.type === "application/pdf") {
+                      setFile(f);
+                      toast.success("PDF cargado desde OneDrive. Pulsa Continuar para marcar la zona.");
+                    } else {
+                      await handleCapturaFile(f);
+                    }
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Abre la carpeta compartida de OneDrive y elige un PDF o una imagen sin descargarlo
+                  antes al ordenador.
                 </p>
               </div>
 

@@ -3,12 +3,13 @@ import { ClientOnly } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthGate } from "@/components/auth-gate";
+import { onedriveBorrar, onedriveEstado, onedriveGuardar } from "@/lib/api-urls";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Administración · SocidaPress" },
-      { name: "description", content: "Gestión de correos autorizados en SocidaPress." },
+      { name: "description", content: "Gestión de correos autorizados, periódicos y carpeta de OneDrive en SocidaPress." },
       { property: "og:title", content: "Administración · SocidaPress" },
       { property: "og:description", content: "Gestión de correos autorizados en SocidaPress." },
       { property: "og:type", content: "website" },
@@ -122,6 +123,8 @@ function Admin() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
+      <OneDriveAdmin />
+
       <h1 className="text-2xl font-bold text-foreground">Correos autorizados</h1>
       <form onSubmit={añadir} className="mt-6 space-y-2">
         <input type="email" required value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="correo@ejemplo.es"
@@ -193,5 +196,88 @@ function Admin() {
         ))}
       </ul>
     </main>
+  );
+}
+
+// Carpeta de OneDrive desde la que se buscan los PDF/imágenes. El enlace se
+// guarda cifrado en el servidor y no vuelve a mostrarse.
+function OneDriveAdmin() {
+  const [estado, setEstado] = useState<{ configurado: boolean; carpeta: string } | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [url, setUrl] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = async () => {
+    const r = await onedriveEstado();
+    if (r.ok) setEstado({ configurado: !!r.configurado, carpeta: String(r.carpeta ?? "") });
+    else setError(r.error || "No se pudo consultar la carpeta de OneDrive.");
+  };
+  useEffect(() => { void cargar(); }, []);
+
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setOcupado(true);
+    const r = await onedriveGuardar(url.trim());
+    setOcupado(false);
+    if (!r.ok) {
+      setError(r.error || "No se pudo guardar el enlace.");
+      return;
+    }
+    setEstado({ configurado: true, carpeta: String(r.carpeta ?? "") });
+    setUrl("");
+    setEditando(false);
+  };
+
+  const borrar = async () => {
+    if (!confirm("¿Borrar el enlace de la carpeta de OneDrive? Nadie podrá buscar archivos ahí hasta que guardes otro.")) return;
+    setOcupado(true);
+    const r = await onedriveBorrar();
+    setOcupado(false);
+    if (r.ok) setEstado({ configurado: false, carpeta: "" });
+    else setError(r.error || "No se pudo borrar el enlace.");
+  };
+
+  const mostrarFormulario = editando || (estado && !estado.configurado);
+
+  return (
+    <section className="mb-10">
+      <h1 className="text-2xl font-bold text-foreground">Carpeta de OneDrive</h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Carpeta desde la que se pueden buscar los PDF o imágenes con el botón «Buscar en OneDrive». En
+        OneDrive, pulsa <b>Compartir</b> sobre la carpeta, elige <b>Cualquier persona con el vínculo · Puede ver</b>{" "}
+        y pega aquí el enlace. Se guarda cifrado en el servidor y no vuelve a mostrarse.
+      </p>
+      {estado === null && !error && <p className="mt-4 text-sm text-muted-foreground">Comprobando…</p>}
+      {estado?.configurado && !editando && (
+        <div className="mt-4 flex items-center justify-between rounded-md border border-border px-4 py-3 text-sm">
+          <span className="text-foreground">
+            Enlace configurado ✓{estado.carpeta && <span className="ml-2 text-muted-foreground">Carpeta: {estado.carpeta}</span>}
+          </span>
+          <div className="flex gap-3">
+            <button onClick={() => setEditando(true)} className="text-muted-foreground hover:underline" disabled={ocupado}>Cambiar</button>
+            <button onClick={borrar} className="text-destructive hover:underline" disabled={ocupado}>Borrar</button>
+          </div>
+        </div>
+      )}
+      {mostrarFormulario && (
+        <form onSubmit={guardar} className="mt-4 space-y-2">
+          <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://…-my.sharepoint.com/:f:/g/personal/…"
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <div className="flex gap-2">
+            <button disabled={ocupado} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              {ocupado ? "Comprobando la carpeta…" : "Guardar enlace"}
+            </button>
+            {editando && (
+              <button type="button" onClick={() => { setEditando(false); setUrl(""); setError(null); }}
+                className="rounded-md px-4 py-2 text-sm text-muted-foreground hover:underline">Cancelar</button>
+            )}
+          </div>
+        </form>
+      )}
+      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+    </section>
   );
 }
