@@ -82,3 +82,10 @@ test("no sigue una URL de descarga fuera de SharePoint", async () => {
   await expect(c.descargar("D1", "p2")).rejects.toBeInstanceOf(m.ErrorOneDrive);
   expect(log.some((u) => u.includes("evil"))).toBe(false);
 });
+
+test("deduce el sitio desde el propio enlace", () => {
+  expect(m.sitioDesdeEnlace("https://mailucv-my.sharepoint.com/:f:/g/personal/clara_ucv_es/EaB?e=1")).toBe(
+    "https://mailucv-my.sharepoint.com/personal/clara_ucv_es",
+  );
+  expect(m.sitioDesdeEnlace("https://x.sharepoint.com/foo")).toBe("");
+});

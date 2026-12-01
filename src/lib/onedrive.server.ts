@@ -49,6 +49,13 @@ export function codificarShare(url: string): string {
 }
 
 // https://host/personal/xxx/_layouts/15/onedrive.aspx?... -> https://host/personal/xxx
+// https://host/:f:/g/personal/xxx/Ea... -> https://host/personal/xxx (o "" si no encaja)
+export function sitioDesdeEnlace(enlace: string): string {
+  const u = new URL(enlace);
+  const m = /^\/:[a-z]:\/[a-z]\/(personal|sites|teams)\/([^/]+)\//i.exec(u.pathname);
+  return m ? `https://${u.hostname}/${m[1]}/${m[2]}` : "";
+}
+
 export function sitioDesdeUrlFinal(urlFinal: string): string {
   const u = new URL(urlFinal);
   const partes = u.pathname.split("/").filter(Boolean);
@@ -167,7 +174,15 @@ export class CarpetaCompartida {
       const headers: Record<string, string> = { Accept: accept, "User-Agent": USER_AGENT };
       if (this.cookies.size)
         headers.Cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
-      const res = await this.f(actual, { headers, redirect: "manual" });
+      let res: Response;
+      try {
+        res = await this.f(actual, { headers, redirect: "manual" });
+      } catch (e) {
+        throw new ErrorOneDrive(
+          `No se pudo conectar con SharePoint (${new URL(actual).pathname.slice(0, 60)}): ${e instanceof Error ? e.message : String(e)}`,
+          502,
+        );
+      }
       const setCookies =
         typeof res.headers.getSetCookie === "function"
           ? res.headers.getSetCookie()
@@ -195,7 +210,17 @@ export class CarpetaCompartida {
 
   private async json(url: string): Promise<Record<string, unknown>> {
     const { res } = await this.pedir(url);
-    return (await res.json()) as Record<string, unknown>;
+    const texto = await res.text();
+    try {
+      return JSON.parse(texto) as Record<string, unknown>;
+    } catch {
+      throw new ErrorOneDrive(
+        `SharePoint devolvió una página en lugar de datos (${res.headers.get("content-type") ?? "sin tipo"}). ` +
+          "Comprueba que el enlace es de «Cualquier persona con el vínculo». " +
+          `Inicio: ${texto.replace(/\s+/g, " ").slice(0, 120)}`,
+        502,
+      );
+    }
   }
 
   private async abrir() {
@@ -203,7 +228,7 @@ export class CarpetaCompartida {
     this.cookies.clear();
     const { res, url } = await this.pedir(this.enlace, "text/html");
     await res.body?.cancel();
-    this.sitio = sitioDesdeUrlFinal(url);
+    this.sitio = sitioDesdeEnlace(this.enlace) || sitioDesdeUrlFinal(url);
     this.abiertaEn = Date.now();
   }
 
@@ -343,7 +368,10 @@ const fallo = (e: unknown) => {
   if (e instanceof ErrorOneDrive) return respuesta({ ok: false, error: e.message }, e.status);
   console.error(e);
   return respuesta(
-    { ok: false, error: "No se pudo conectar con OneDrive. Inténtalo de nuevo." },
+    {
+      ok: false,
+      error: `No se pudo conectar con OneDrive (${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}).`,
+    },
     502,
   );
 };
